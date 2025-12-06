@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>سایت مداحی احمدرضا</title>
+<style>
+    body { background:#0d0d0d; color:white; font-family:sans-serif; margin:0; padding:20px;}
+    .page { max-width:500px; margin:auto; background:#1a1a1a; padding:20px; border-radius:15px; display:none;}
+    h2,h3{text-align:center;}
+    input[type=text], input[type=email], input[type=password], input[type=file]{
+        width:100%; padding:12px; margin:8px 0; background:#2a2a2a; border:none; color:white; border-radius:8px;
+    }
+    label{margin-top:10px; display:block; opacity:0.8;}
+    button{width:100%; padding:12px; background:#008cff; border:none; color:white; border-radius:8px; cursor:pointer; margin-top:10px;}
+    .m-item{background:#222; padding:12px; margin-bottom:12px; border-radius:12px; text-align:center;}
+    img.cover{width:100%; border-radius:10px; max-height:250px; object-fit:cover;}
+    audio{width:100%; margin-top:10px;}
+    .delete-btn{background:red; padding:10px; border-radius:8px; margin-top:10px; cursor:pointer;}
+</style>
+</head>
+<body>
+
+<div id="loginPage" class="page" style="display:block;">
+    <h2>ورود</h2>
+    <input id="email" type="email" placeholder="ایمیل">
+    <input id="pass" type="password" placeholder="پسورد">
+    <button onclick="login()">ورود</button>
+</div>
+
+<div id="madahiPage" class="page">
+    <h2>مداحی‌ها</h2>
+    <div id="adminPanel" style="display:none;">
+        <h3>افزودن مداحی</h3>
+        <input id="title" type="text" placeholder="نام مداحی">
+        <label>فایل صوت</label>
+        <input id="audioFile" type="file" accept="audio/*">
+        <label>عکس</label>
+        <input id="imageFile" type="file" accept="image/*">
+        <button onclick="addMadahi()">افزودن</button>
+    </div>
+    <div id="madahiList"></div>
+</div>
+
+<script>
+let currentUser = null;
+let isAdmin = false;
+let madahiList = []; // آرایه موقت برای ذخیره مداحی‌ها
+
+function login(){
+    const email = document.getElementById("email").value;
+    const pass = document.getElementById("pass").value;
+    if(!email || !pass){ alert("لطفا ایمیل و پسورد را وارد کن"); return;}
+    currentUser = email;
+    if(pass==="ahmadreza@ah"){
+        isAdmin = true;
+        document.getElementById("adminPanel").style.display="block";
+    } else {
+        isAdmin = false;
+        document.getElementById("adminPanel").style.display="none";
+    }
+    document.getElementById("loginPage").style.display="none";
+    document.getElementById("madahiPage").style.display="block";
+    loadMadahi();
+}
+
+function addMadahi(){
+    if(!isAdmin) return;
+
+    const title = document.getElementById("title").value.trim();
+    const audio = document.getElementById("audioFile").files[0];
+    const img = document.getElementById("imageFile").files[0];
+
+    if(!title || !audio || !img){ alert("تمام فیلدها را پر کن"); return; }
+
+    const readerAudio = new FileReader();
+    const readerImg = new FileReader();
+
+    readerAudio.onload = (eAudio)=>{
+        readerImg.onload = (eImg)=>{
+            madahiList.push({
+                title:title,
+                audio:eAudio.target.result,
+                image:eImg.target.result,
+                owner:currentUser,
+                time:new Date().getTime()
+            });
+            loadMadahi();
+            // پاک کردن فیلدها
+            document.getElementById("title").value="";
+            document.getElementById("audioFile").value="";
+            document.getElementById("imageFile").value="";
+        };
+        readerImg.readAsDataURL(img);
+    };
+    readerAudio.readAsDataURL(audio);
+}
+
+function loadMadahi(){
+    const box = document.getElementById("madahiList");
+    box.innerHTML="";
+    // جدیدترین‌ها اول
+    madahiList.sort((a,b)=>b.time - a.time);
+    madahiList.forEach((item,index)=>{
+        box.innerHTML += `
+        <div class="m-item">
+            <img class="cover" src="${item.image}">
+            <h3>${item.title}</h3>
+            <audio controls src="${item.audio}"></audio>
+            ${item.owner===currentUser?`<button class="delete-btn" onclick="deleteMadahi(${index})">حذف</button>`:""}
+        </div>`;
+    });
+}
+
+function deleteMadahi(i){
+    if(madahiList[i].owner!==currentUser) return;
+    madahiList.splice(i,1);
+    loadMadahi();
+}
+</script>
+</body>
+</html>
